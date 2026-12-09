@@ -127,6 +127,14 @@ test('completes the full privacy coach flow', async ({ page, browserName }) => {
     }),
   ).toBeVisible()
 
+  await page.getByRole('button', { name: /recommended actions/i }).click()
+  const topRecommendation = page.locator('.recommendation-card').first()
+  await expect(topRecommendation).toHaveCount(0)
+
+  await page.getByRole('button', { name: /open top recommendation/i }).click()
+  await expect(topRecommendation).toBeFocused()
+  await expect(topRecommendation.getByRole('heading', { name: /suggested steps/i })).toBeVisible()
+
   await expect(
     page.getByRole('button', {
       name: /run scan again/i,

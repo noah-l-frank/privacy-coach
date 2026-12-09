@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { Recommendation } from '@/services/recommendations'
 import { useProgressStore } from '@/stores/progressStore'
 
-defineProps<{
+const props = defineProps<{
   recommendation: Recommendation
+  showFirstStep?: boolean
+  openRequest?: number
 }>()
 
 const progressStore = useProgressStore()
 
 const expanded = ref(false)
+
+watch(
+  () => props.openRequest,
+  (request) => {
+    if (request) expanded.value = true
+  },
+  { immediate: true },
+)
 
 const getEffortStyle = (effort: string) => {
   if (effort === 'easy') {
@@ -66,12 +76,14 @@ const getImpactStyle = (impact: string) => {
 <template>
   <article
     class="recommendation-card"
+    tabindex="-1"
     :class="{ completed: progressStore.isRecommendationCompleted(recommendation.id) }"
   >
     <button
       class="recommendation-check"
       type="button"
       :aria-label="`Mark ${recommendation.title} as completed`"
+      :aria-pressed="progressStore.isRecommendationCompleted(recommendation.id)"
       @click="progressStore.toggleRecommendation(recommendation.id)"
     >
       <span v-if="progressStore.isRecommendationCompleted(recommendation.id)">✓</span>
@@ -79,7 +91,7 @@ const getImpactStyle = (impact: string) => {
 
     <div class="recommendation-content">
       <div class="recommendation-header">
-        <h2>{{ recommendation.title }}</h2>
+        <h4>{{ recommendation.title }}</h4>
 
         <div class="recommendation-badges">
           <span class="impact-badge" :style="getImpactStyle(recommendation.impact)">
@@ -96,7 +108,17 @@ const getImpactStyle = (impact: string) => {
         {{ recommendation.description }}
       </p>
 
-      <button class="details-toggle" type="button" @click="expanded = !expanded">
+      <p v-if="showFirstStep && !expanded && recommendation.steps[0]" class="first-step">
+        <strong>First step</strong>
+        {{ recommendation.steps[0] }}
+      </p>
+
+      <button
+        class="details-toggle"
+        type="button"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
         {{ expanded ? 'Hide details' : 'Show details' }}
       </button>
 
@@ -212,7 +234,7 @@ const getImpactStyle = (impact: string) => {
   margin-bottom: 0.8rem;
 }
 
-.recommendation-header h2 {
+.recommendation-header h4 {
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.35;
@@ -321,5 +343,53 @@ const getImpactStyle = (impact: string) => {
 .recommendation-card.completed h3,
 .recommendation-card.completed .recommendation-description {
   text-decoration: line-through;
+}
+.first-step {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .recommendation-card {
+    padding: 0.85rem;
+    gap: 0.65rem;
+  }
+
+  .recommendation-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .recommendation-header {
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .recommendation-badges {
+    justify-content: flex-start;
+  }
+
+  .recommendation-check {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+  }
+
+  .details-toggle {
+    min-height: 44px;
+  }
+
+  .first-step {
+    display: block;
+    margin: 0.75rem 0 0;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.65rem;
+    background: #f0f9ff;
+    color: #0c4a6e;
+    line-height: 1.45;
+  }
+
+  .first-step strong {
+    display: block;
+  }
 }
 </style>

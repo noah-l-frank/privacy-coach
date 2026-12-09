@@ -14,31 +14,28 @@
           recommendations.
         </p>
 
-        <div class="info-grid">
-          <article>
-            <span>01</span>
-            <h2>Scan</h2>
-            <p>Checks browser privacy signals locally and asks about habits like ad blocker usage.</p>
-          </article>
-
-          <article>
-            <span>02</span>
-            <h2>Answer</h2>
-            <p>Asks a few follow-up questions to understand your privacy preferences.</p>
-          </article>
-
-          <article>
-            <span>03</span>
-            <h2>Improve</h2>
-            <p>Shows practical recommendations based on your setup and answers.</p>
-          </article>
-        </div>
-
         <button type="button" @click="startScan">Start scan</button>
 
         <p class="note">
           No account needed. No upload. Progress stays only in this browser tab.
         </p>
+
+        <div class="info-grid">
+          <article v-for="step in scanSteps" :key="step.title">
+            <h2>{{ step.title }}</h2>
+            <p>{{ step.description }}</p>
+          </article>
+        </div>
+
+        <details class="how-it-works">
+          <summary>How it works</summary>
+          <ol>
+            <li v-for="step in scanSteps" :key="step.title">
+              <strong>{{ step.title }}</strong>
+              <p>{{ step.description }}</p>
+            </li>
+          </ol>
+        </details>
       </div>
     </section>
   </main>
@@ -47,6 +44,21 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useScanStore } from '@/stores/scanStore'
+
+const scanSteps = [
+  {
+    title: 'Scan',
+    description: 'Checks browser privacy signals locally and asks about habits like ad blocker usage.',
+  },
+  {
+    title: 'Answer',
+    description: 'Asks a few follow-up questions to understand your privacy preferences.',
+  },
+  {
+    title: 'Improve',
+    description: 'Shows practical recommendations based on your setup and answers.',
+  },
+]
 
 const router = useRouter()
 const scanStore = useScanStore()
@@ -59,7 +71,8 @@ async function startScan() {
 
 <style scoped>
 .home-page {
-  min-height: 100vh;
+  box-sizing: border-box;
+  min-height: calc(100dvh - 16px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -148,14 +161,8 @@ article:hover {
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-article span {
-  color: #67e8f9;
-  font-size: 14px;
-  font-weight: 700;
-}
-
 h2 {
-  margin: 10px 0 8px;
+  margin: 0 0 8px;
   font-size: 22px;
 }
 
@@ -192,16 +199,20 @@ button:hover {
   color: rgba(255, 255, 255, 0.55);
 }
 
+.how-it-works {
+  display: none;
+}
+
 @media (max-width: 720px) {
   .home-page {
     align-items: flex-start;
-    padding: 16px;
+    padding: 8px;
   }
 
   .hero-card {
-    min-height: calc(100vh - 32px);
+    box-sizing: border-box;
     border-radius: 24px;
-    padding: 36px 20px;
+    padding: 24px clamp(16px, 5vw, 28px);
   }
 
   .glow {
@@ -214,32 +225,74 @@ button:hover {
   }
 
   h1 {
-    font-size: 40px;
+    font-size: clamp(2rem, 9.5vw, 2.75rem);
     line-height: 1.08;
   }
 
   .subtitle {
-    font-size: 18px;
+    margin-top: 16px;
+    font-size: 1rem;
   }
 
   .info-grid {
-    grid-template-columns: 1fr;
+    display: none;
+  }
+
+  .how-it-works {
+    display: block;
+    margin-top: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .how-it-works summary {
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 14px 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .how-it-works summary:focus-visible {
+    outline: 2px solid #67e8f9;
+    outline-offset: 3px;
+  }
+
+  .how-it-works ol {
+    display: grid;
     gap: 12px;
-    margin-top: 36px;
+    margin: 0;
+    padding: 0 16px 16px 36px;
   }
 
-  article {
-    padding: 18px;
-    border-radius: 18px;
-  }
-
-  article:hover {
-    transform: none;
+  .how-it-works p {
+    margin: 4px 0 0;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.75);
   }
 
   button {
     width: 100%;
-    margin-top: 36px;
+    margin-top: 24px;
+  }
+}
+@media (max-width: 720px) and (max-height: 420px) {
+  .hero-card {
+    padding-block: 16px;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 6vw, 2.25rem);
+  }
+
+  .eyebrow {
+    margin-bottom: 8px;
+  }
+
+  .subtitle,
+  button {
+    margin-top: 12px;
   }
 }
 </style>

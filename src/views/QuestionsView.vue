@@ -39,15 +39,22 @@
             </span>
           </label>
 
-          <button class="continue-button" @click="submitToggleAnswers(currentQuestion)">
-            Continue
-          </button>
+          <div class="continue-actions">
+            <button
+              type="button"
+              class="continue-button"
+              @click="submitToggleAnswers(currentQuestion)"
+            >
+              Continue
+            </button>
+          </div>
         </div>
 
         <div v-else class="options-list">
           <button
             v-for="option in currentQuestion.options"
             :key="option.value"
+            type="button"
             class="option-button"
             @click="updateAnswer(currentQuestion.id, option.value)"
           >
@@ -335,6 +342,43 @@ h1 {
 }
 
 @media (max-width: 640px) {
+  .questions-view {
+    padding: 0.75rem 0.5rem 1.5rem;
+  }
+
+  .question-card {
+    padding: 1rem;
+  }
+
+  h1 {
+    font-size: clamp(1.35rem, 5.5vw, 1.65rem);
+  }
+
+  .profile-progress {
+    white-space: nowrap;
+  }
+
+  .options-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .option-button {
+    min-height: 3.25rem;
+  }
+
+  .continue-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 0.65rem 0 max(0.65rem, env(safe-area-inset-bottom));
+    background: #111827;
+  }
+
+  .continue-button {
+    width: 100%;
+    min-height: 48px;
+  }
+
   .toggle-row {
     align-items: flex-start;
     flex-direction: column;

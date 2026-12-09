@@ -401,4 +401,38 @@ const scoreDeductionSummary = computed(() => {
 .factor-item.skipped {
   border-color: rgba(147, 197, 253, 0.18);
 }
+@media (max-width: 640px) {
+  .score-card {
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    border-radius: 16px;
+  }
+
+  .profile-summary,
+  .score-top-row {
+    margin-bottom: 0.75rem;
+  }
+
+  .profile-summary h1 {
+    font-size: 1.35rem;
+  }
+
+  .score-value {
+    font-size: 2rem;
+  }
+
+  .score-breakdown {
+    margin-top: 0.85rem;
+  }
+
+  .factor-section summary {
+    gap: 0.5rem;
+    padding-inline: 0.65rem;
+  }
+
+  .factor-section summary span {
+    white-space: normal;
+    text-align: right;
+  }
+}
 </style>

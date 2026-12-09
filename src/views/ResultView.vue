@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ScoreCard from '@/components/results/ScoreCard.vue'
@@ -16,6 +16,7 @@ const router = useRouter()
 const scanStore = useScanStore()
 const questionsStore = useQuestionsStore()
 const copiedChecklist = ref(false)
+const recommendationsSection = useTemplateRef('recommendationsSection')
 
 const recommendations = computed(() => {
   if (!scanStore.result) return []
@@ -33,13 +34,6 @@ onMounted(() => {
 async function restartScan() {
   await scanStore.restartScan()
   router.push({ name: 'questions' })
-}
-
-function focusRecommendations() {
-  document.querySelector('#recommended-actions')?.scrollIntoView({
-    behavior: 'smooth',
-    block: 'start',
-  })
 }
 
 async function copySettingsChecklist() {
@@ -63,9 +57,9 @@ async function copySettingsChecklist() {
   <main class="results-view">
     <ScoreCard />
 
-    <BrowserContextSection />
+    <RecommendationsSection ref="recommendationsSection" />
 
-    <RecommendationsSection />
+    <BrowserContextSection />
 
     <PositiveFindingsSection />
 
@@ -74,7 +68,7 @@ async function copySettingsChecklist() {
         v-if="recommendations.length"
         class="primary-button"
         type="button"
-        @click="focusRecommendations"
+        @click="recommendationsSection?.openTopRecommendation()"
       >
         Open top recommendation
       </button>
@@ -153,5 +147,21 @@ async function copySettingsChecklist() {
 .primary-button:active,
 .secondary-button:active {
   transform: translateY(0);
+}
+@media (max-width: 640px) {
+  .results-view {
+    padding: 0.75rem 0.5rem 2rem;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .primary-button,
+  .secondary-button {
+    min-width: 0;
+    min-height: 48px;
+  }
 }
 </style>

@@ -26,3 +26,10 @@ test('mobile devices can start the privacy coach flow', async ({ page }) => {
     }),
   ).toBeVisible()
 })
+
+test('start button fits in a short landscape viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.goto('http://localhost:4173')
+
+  await expect(page.getByRole('button', { name: /start scan/i })).toBeInViewport({ ratio: 1 })
+})
