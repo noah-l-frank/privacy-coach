@@ -9,7 +9,7 @@ async function expectNoAccessibilityViolations(page: Page) {
   expect(results.violations).toEqual([])
 }
 
-async function completeFlowUntilResults(page: Page) {
+async function completeFlowUntilResults(page: Page, browserName: string) {
   await page.goto(baseUrl)
 
   await page.getByRole('button', { name: /start scan/i }).click()
@@ -19,8 +19,10 @@ async function completeFlowUntilResults(page: Page) {
   await page.getByRole('switch', { name: /vpn/i }).click()
   await page.getByRole('switch', { name: /ad blocker/i }).click()
   await page.getByRole('button', { name: /continue/i }).click()
-  await page.getByRole('button', { name: /^yes$/i }).click()
-  await page.getByRole('button', { name: /very important/i }).click()
+  if (browserName === 'chromium') {
+    await page.getByRole('button', { name: /^yes$/i }).click()
+    await page.getByRole('button', { name: /very important/i }).click()
+  }
   await page.getByRole('button', { name: /yes, as much as possible/i }).click()
 
   await expect(
@@ -50,8 +52,8 @@ test('questions page should not have accessibility violations', async ({ page })
   await expectNoAccessibilityViolations(page)
 })
 
-test('results page should not have accessibility violations', async ({ page }) => {
-  await completeFlowUntilResults(page)
+test('results page should not have accessibility violations', async ({ page, browserName }) => {
+  await completeFlowUntilResults(page, browserName)
 
   await expectNoAccessibilityViolations(page)
 })
