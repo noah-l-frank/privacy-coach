@@ -1,27 +1,34 @@
 export function readSessionValue<T>(key: string, fallback: T): T {
-  if (typeof sessionStorage === 'undefined') return fallback
+  let value: string | null | undefined
 
-  const value = sessionStorage.getItem(key)
+  try {
+    value = globalThis.sessionStorage?.getItem(key)
+  } catch {
+    return fallback
+  }
 
   if (!value) return fallback
 
   try {
     return JSON.parse(value) as T
   } catch {
-    sessionStorage.removeItem(key)
-
+    removeSessionValue(key)
     return fallback
   }
 }
 
 export function writeSessionValue(key: string, value: unknown) {
-  if (typeof sessionStorage === 'undefined') return
-
-  sessionStorage.setItem(key, JSON.stringify(value))
+  try {
+    globalThis.sessionStorage?.setItem(key, JSON.stringify(value))
+  } catch {
+    // Pinia still holds the current state when storage is unavailable or full.
+  }
 }
 
 export function removeSessionValue(key: string) {
-  if (typeof sessionStorage === 'undefined') return
-
-  sessionStorage.removeItem(key)
+  try {
+    globalThis.sessionStorage?.removeItem(key)
+  } catch {
+    // Clearing the in-memory state does not depend on storage permissions.
+  }
 }
