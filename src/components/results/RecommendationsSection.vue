@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 
 import RecommendationCard from '@/components/results/RecommendationCard.vue'
 
@@ -13,6 +13,17 @@ const scanStore = useScanStore()
 const questionsStore = useQuestionsStore()
 
 const showRecommendations = ref(true)
+const topRecommendationRequest = ref(0)
+const section = useTemplateRef<HTMLElement>('section')
+
+async function openTopRecommendation() {
+  showRecommendations.value = true
+  topRecommendationRequest.value++
+  await nextTick()
+  section.value?.querySelector<HTMLElement>('.recommendation-card')?.focus()
+}
+
+defineExpose({ openTopRecommendation })
 
 const effortOrder = {
   easy: 0,
@@ -81,9 +92,9 @@ const recommendationGroups = computed<RecommendationGroup[]>(() => {
 </script>
 
 <template>
-  <section id="recommended-actions" class="recommendations-section">
+  <section id="recommended-actions" ref="section" class="recommendations-section">
     <div class="section-header">
-      <h1 class="section-title">Privacy recommendations</h1>
+      <h2 class="section-title">Privacy recommendations</h2>
 
       <p class="section-subtitle">
         The most relevant changes for this browser and privacy profile.
@@ -94,6 +105,7 @@ const recommendationGroups = computed<RecommendationGroup[]>(() => {
       v-if="recommendations.length"
       class="recommendations-toggle"
       type="button"
+      :aria-expanded="showRecommendations"
       @click="showRecommendations = !showRecommendations"
     >
       <span class="toggle-title">Recommended actions</span>
@@ -109,21 +121,23 @@ const recommendationGroups = computed<RecommendationGroup[]>(() => {
 
     <div v-if="showRecommendations && recommendations.length" class="recommendations-groups">
       <section
-        v-for="group in recommendationGroups"
+        v-for="(group, groupIndex) in recommendationGroups"
         :key="group.id"
         class="recommendation-group"
       >
         <div class="group-header">
-          <h2>{{ group.title }}</h2>
+          <h3>{{ group.title }}</h3>
 
           <p>{{ group.description }}</p>
         </div>
 
         <div class="recommendations-list">
           <RecommendationCard
-            v-for="recommendation in group.recommendations"
+            v-for="(recommendation, index) in group.recommendations"
             :key="recommendation.id"
             :recommendation="recommendation"
+            :show-first-step="groupIndex === 0 && index === 0"
+            :open-request="groupIndex === 0 && index === 0 ? topRecommendationRequest : 0"
           />
         </div>
       </section>
@@ -230,7 +244,7 @@ const recommendationGroups = computed<RecommendationGroup[]>(() => {
   gap: 0.8rem;
 }
 
-.group-header h2 {
+.group-header h3 {
   margin: 0 0 0.25rem;
   font-size: 1.05rem;
   line-height: 1.35;
@@ -249,5 +263,24 @@ const recommendationGroups = computed<RecommendationGroup[]>(() => {
 
 .empty-state {
   color: #4b5563;
+}
+@media (max-width: 640px) {
+  .recommendations-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+  }
+
+  .recommendations-toggle {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    text-align: left;
+  }
+
+  .toggle-meta {
+    white-space: nowrap;
+  }
 }
 </style>
