@@ -90,6 +90,21 @@ describe('detectDeviceType', () => {
 })
 
 describe('detectEnvironment', () => {
+  it.each([undefined, false, true])('distinguishes the GPC reading %s', async (value) => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'globalPrivacyControl')
+    Object.defineProperty(navigator, 'globalPrivacyControl', { configurable: true, value })
+
+    try {
+      expect(await detectEnvironment()).toMatchObject({
+        gpc: value === true,
+        gpcAvailable: value !== undefined,
+      })
+    } finally {
+      if (original) Object.defineProperty(navigator, 'globalPrivacyControl', original)
+      else Reflect.deleteProperty(navigator, 'globalPrivacyControl')
+    }
+  })
+
   it('returns all required fields', async () => {
     const result = await detectEnvironment()
 

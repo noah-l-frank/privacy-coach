@@ -13,15 +13,14 @@ import {
 const scanStore = useScanStore()
 const questionsStore = useQuestionsStore()
 
-const scoringContext = computed(() => ({
-  answers: questionsStore.answers,
+const scoringContext = {
   isDevelopmentServer: import.meta.env.DEV,
-}))
+}
 
 const privacyScore = computed(() => {
   if (!scanStore.result) return 0
 
-  return calculatePrivacyScore(scanStore.result, scoringContext.value)
+  return calculatePrivacyScore(scanStore.result, scoringContext)
 })
 
 const scoreBarStyle = computed(() => ({
@@ -31,13 +30,6 @@ const scoreBarStyle = computed(() => ({
 const scoreMarkerStyle = computed(() => ({
   left: `clamp(0px, calc(${privacyScore.value}% - 11px), calc(100% - 22px))`,
 }))
-
-const scoreLabel = computed(() => {
-  if (privacyScore.value < 40) return 'Poor'
-  if (privacyScore.value < 70) return 'Okay'
-
-  return 'Strong'
-})
 
 const scoreColor = computed(() => {
   if (privacyScore.value < 40) return '#ef4444'
@@ -53,7 +45,7 @@ const privacyProfile = computed(() => {
     return {
       label: 'Strict privacy profile',
       description:
-        'Tracking, cookies, and fingerprinting carry more weight because you chose the strictest setup.',
+        'Your recommendations prioritize stricter privacy settings.',
     }
   }
 
@@ -61,7 +53,7 @@ const privacyProfile = computed(() => {
     return {
       label: 'Privacy-oriented profile',
       description:
-        'The score favors stronger defaults while still leaving room for everyday compatibility.',
+        'Your recommendations favor stronger settings and consider everyday compatibility.',
     }
   }
 
@@ -69,7 +61,7 @@ const privacyProfile = computed(() => {
     return {
       label: 'Balanced profile',
       description:
-        'The score focuses on the changes that matter most without pushing every strict setting.',
+        'Your recommendations focus on practical changes for everyday browsing.',
     }
   }
 
@@ -77,27 +69,27 @@ const privacyProfile = computed(() => {
     return {
       label: 'Convenience profile',
       description:
-        'The score keeps low-friction browsing ahead of stricter privacy tradeoffs.',
+        'Your recommendations prioritize settings that are easy to live with.',
     }
   }
 
   return {
     label: 'Browser privacy profile',
     description:
-      'The score combines your browser scan with your selected privacy profile.',
+      'Your recommendations use the browser signals available to the scan.',
   }
 })
 
 const scoreDeductions = computed(() => {
   if (!scanStore.result) return []
 
-  return getScoreDeductions(scanStore.result, scoringContext.value)
+  return getScoreDeductions(scanStore.result, scoringContext)
 })
 
 const skippedScoreFactors = computed(() => {
   if (!scanStore.result) return []
 
-  return getSkippedScoreFactors(scanStore.result, scoringContext.value)
+  return getSkippedScoreFactors(scanStore.result, scoringContext)
 })
 
 const scoreDeductionSummary = computed(() => {
@@ -128,17 +120,6 @@ const scoreDeductionSummary = computed(() => {
           {{ privacyScore }}/100
         </h2>
       </div>
-
-      <span
-        class="score-pill"
-        :style="{
-          color: scoreColor,
-          borderColor: scoreColor,
-          boxShadow: `0 0 12px ${scoreColor}26`,
-        }"
-      >
-        {{ scoreLabel }}
-      </span>
     </div>
 
     <div class="score-bar-wrapper">
@@ -148,11 +129,9 @@ const scoreDeductionSummary = computed(() => {
         <div class="score-marker" :style="scoreMarkerStyle"></div>
       </div>
 
-      <div class="score-scale">
-        <span>Poor</span>
-        <span>Okay</span>
-        <span>Strong</span>
-      </div>
+      <p class="score-scope">
+        A limited estimate based on browser defaults, this connection, and the GPC setting when available.
+      </p>
     </div>
 
     <div class="score-breakdown">
@@ -172,9 +151,6 @@ const scoreDeductionSummary = computed(() => {
             <div>
               <h4>{{ deduction.title }}</h4>
               <p>{{ deduction.description }}</p>
-              <p class="factor-reason">
-                Counted because it matched your scan and profile.
-              </p>
             </div>
 
             <strong>-{{ deduction.penalty }}</strong>
@@ -191,7 +167,7 @@ const scoreDeductionSummary = computed(() => {
         class="factor-section skipped-factors-panel"
       >
         <summary>
-          <h3>Ignored for this profile</h3>
+          <h3>Checks outside the score</h3>
 
           <span>{{ skippedScoreFactors.length }} explained</span>
         </summary>
@@ -273,19 +249,6 @@ const scoreDeductionSummary = computed(() => {
   letter-spacing: -0.03em;
 }
 
-.score-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.02);
-  border: 2px solid;
-}
-
 .score-bar-wrapper {
   position: relative;
 }
@@ -323,12 +286,10 @@ const scoreDeductionSummary = computed(() => {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
-.score-scale {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.7rem;
-  font-size: 0.84rem;
-  opacity: 0.8;
+.score-scope {
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 0.9rem;
+  margin: 0.65rem 0 0;
 }
 
 .score-breakdown {
@@ -430,10 +391,6 @@ const scoreDeductionSummary = computed(() => {
   color: #fca5a5;
   font-size: 0.95rem;
   white-space: nowrap;
-}
-
-.factor-reason {
-  margin-top: 0.35rem;
 }
 
 .factor-item.skipped {

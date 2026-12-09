@@ -505,7 +505,7 @@ describe('recommendationRules', () => {
     ).toBe(false)
   })
 
-  it('does not match fingerprinting recommendation for Firefox when protection signals are inconclusive', () => {
+  it('matches fingerprinting recommendation for Firefox when protection signals are inconclusive', () => {
     const rule = getRule('reduce_fingerprinting')
 
     expect(
@@ -539,7 +539,7 @@ describe('recommendationRules', () => {
           privacy_preference: 'balanced',
         },
       }),
-    ).toBe(false)
+    ).toBe(true)
   })
 
   it('matches fingerprinting recommendation for Firefox when protection signals are not detected', () => {

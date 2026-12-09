@@ -32,7 +32,7 @@ export function getSkippedScoreFactors(
   result: DetectionResult,
   context?: ScoringContext,
 ): SkippedScoreFactor[] {
-  return scoringRules
+  const factors = scoringRules
     .filter((rule) => !rule.applies(result, context))
     .map((rule) => ({
       id: rule.id,
@@ -40,4 +40,24 @@ export function getSkippedScoreFactors(
       description: rule.skippedDescription?.(result, context),
     }))
     .filter((factor): factor is SkippedScoreFactor => Boolean(factor.description))
+
+  if (!result.gpc && result.gpcAvailable !== true) {
+    factors.push({
+      id: 'gpc-unavailable',
+      title: 'Global Privacy Control could not be checked',
+      description: 'This browser did not expose its GPC setting to the scan.',
+    })
+  }
+
+  factors.push({
+    id: 'third-party-cookie-setting',
+    title: 'Third-party cookie setting could not be checked',
+    description: 'Review your browser settings to see whether it blocks third-party cookies.',
+  }, {
+    id: 'fingerprinting-protection',
+    title: 'Fingerprinting protection could not be verified',
+    description: 'The available browser signals cannot establish how easily sites can recognize this setup.',
+  })
+
+  return factors
 }

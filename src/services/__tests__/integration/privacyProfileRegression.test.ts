@@ -68,9 +68,7 @@ describe('privacy profile regressions', () => {
       },
     }
 
-    expect(calculatePrivacyScore(result, {
-      answers: { privacy_preference: 'balanced' },
-    })).toBe(63)
+    expect(calculatePrivacyScore(result)).toBe(85)
     expect(
       getRecommendationIds(result, {
         privacy_preference: 'balanced',

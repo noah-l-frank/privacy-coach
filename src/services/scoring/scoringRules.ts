@@ -1,8 +1,4 @@
 import type { DetectionResult } from '@/services/detection'
-import {
-  hasHighFingerprintingExposure,
-  hasMediumFingerprintingExposure,
-} from '@/services/detection'
 
 export type ScoringRule = {
   id: string
@@ -14,47 +10,11 @@ export type ScoringRule = {
 }
 
 export type ScoringContext = {
-  answers?: Record<string, string>
   isDevelopmentServer?: boolean
-}
-
-function wantsMaximumPrivacy(context?: ScoringContext): boolean {
-  return context?.answers?.privacy_preference === 'maximum_privacy'
-}
-
-function wantsPrivacyOrBalancedGuidance(context?: ScoringContext): boolean {
-  return context?.answers?.privacy_preference !== 'convenience'
 }
 
 function isDevelopmentServer(context?: ScoringContext): boolean {
   return context?.isDevelopmentServer === true
-}
-
-function areThirdPartyCookiesLikelyAllowed(result: DetectionResult): boolean {
-  return result.cookieSettings.thirdPartyCookieStatus === 'likely-allowed'
-}
-
-function hasAnyFingerprintingExposure(result: DetectionResult): boolean {
-  return (
-    hasMediumFingerprintingExposure(result.fingerprintingExposure) ||
-    hasHighFingerprintingExposure(result.fingerprintingExposure)
-  )
-}
-
-function hasFirefoxFingerprintingProtectionSignal(result: DetectionResult): boolean {
-  return Boolean(
-    result.browser === 'firefox' &&
-    result.fingerprintingProtection &&
-    result.fingerprintingProtection.status !== 'not-detected',
-  )
-}
-
-function hasMeaningfulFingerprintingExposure(result: DetectionResult): boolean {
-  if (hasFirefoxFingerprintingProtectionSignal(result)) {
-    return false
-  }
-
-  return hasAnyFingerprintingExposure(result)
 }
 
 export const scoringRules: ScoringRule[] = [
@@ -95,15 +55,6 @@ export const scoringRules: ScoringRule[] = [
   },
 
   {
-    id: 'unknown-browser',
-    title: 'Unknown browser',
-    description:
-      'The browser could not be identified, so Privacy Coach cannot confidently account for its privacy defaults.',
-    penalty: 8,
-    applies: (result) => result.browser === 'unknown',
-  },
-
-  {
     id: 'no-https',
     title: 'Connection is not HTTPS',
     description:
@@ -126,76 +77,7 @@ export const scoringRules: ScoringRule[] = [
     description:
       'GPC sends a privacy preference signal to websites that support or legally recognize it.',
     penalty: 10,
-    applies: (result) => !result.gpc,
+    applies: (result) => result.gpcAvailable === true && !result.gpc,
   },
 
-  {
-    id: 'third-party-cookies-likely-allowed',
-    title: 'Third-party cookies are likely allowed',
-    description:
-      'Third-party cookies can support cross-site tracking while normal first-party cookies stay useful for logins and site features.',
-    penalty: 10,
-    applies: (result, context) =>
-      areThirdPartyCookiesLikelyAllowed(result) &&
-      wantsMaximumPrivacy(context),
-    skippedDescription: (result, context) => {
-      if (!areThirdPartyCookiesLikelyAllowed(result)) {
-        return 'Third-party cookies do not look allowed, so normal first-party cookies are not penalized.'
-      }
-
-      if (!wantsMaximumPrivacy(context)) {
-        return 'This is only scored for a maximum-privacy profile.'
-      }
-
-      return null
-    },
-  },
-
-  {
-    id: 'medium-fingerprinting-exposure',
-    title: 'Medium fingerprinting exposure',
-    description:
-      'Several browser and device signals are available, which can make repeat recognition easier.',
-    penalty: 6,
-    applies: (result, context) =>
-      hasMediumFingerprintingExposure(result.fingerprintingExposure) &&
-      hasMeaningfulFingerprintingExposure(result) &&
-      wantsPrivacyOrBalancedGuidance(context),
-    skippedDescription: (result, context) => {
-      if (!hasAnyFingerprintingExposure(result)) return null
-      if (hasFirefoxFingerprintingProtectionSignal(result)) {
-        return 'Firefox protection signals are present, so this exposure is not counted as a score penalty.'
-      }
-
-      if (!wantsPrivacyOrBalancedGuidance(context)) {
-        return 'Convenience-focused profiles do not receive fingerprinting score penalties.'
-      }
-
-      return null
-    },
-  },
-
-  {
-    id: 'high-fingerprinting-exposure',
-    title: 'High fingerprinting exposure',
-    description:
-      'Many browser and device signals are available, increasing the chance that websites can recognize this setup without cookies.',
-    penalty: 12,
-    applies: (result, context) =>
-      hasHighFingerprintingExposure(result.fingerprintingExposure) &&
-      hasMeaningfulFingerprintingExposure(result) &&
-      wantsPrivacyOrBalancedGuidance(context),
-    skippedDescription: (result, context) => {
-      if (!hasAnyFingerprintingExposure(result)) return null
-      if (hasFirefoxFingerprintingProtectionSignal(result)) {
-        return 'Firefox protection signals are present, so this exposure is not counted as a score penalty.'
-      }
-
-      if (!wantsPrivacyOrBalancedGuidance(context)) {
-        return 'Convenience-focused profiles do not receive fingerprinting score penalties.'
-      }
-
-      return null
-    },
-  },
 ]

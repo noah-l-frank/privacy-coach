@@ -38,101 +38,43 @@ function createDetectionResult(overrides: Partial<DetectionResult> = {}): Detect
 }
 
 describe('score breakdown', () => {
-  it('returns score deductions with user-facing explanations', () => {
+  it('returns deductions with user-facing explanations', () => {
     const deductions = getScoreDeductions(createDetectionResult({
       browser: 'chrome',
       browserFamily: 'chromium',
       gpc: false,
-      cookiesEnabled: true,
-      cookieSettings: {
-        cookiesEnabled: true,
-        firstPartyCookieWritable: true,
-        sessionCookieWritable: true,
-        persistentCookieWritable: true,
-        thirdPartyCookieStatus: 'likely-allowed',
-      },
-    }), {
-      answers: { privacy_preference: 'maximum_privacy' },
-    })
+      gpcAvailable: true,
+    }))
 
-    expect(deductions).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: 'google-chrome',
-          title: 'Google Chrome detected',
-          penalty: 15,
-        }),
-        expect.objectContaining({
-          id: 'gpc-disabled',
-          title: 'Global Privacy Control is disabled',
-          penalty: 10,
-        }),
-        expect.objectContaining({
-          id: 'third-party-cookies-likely-allowed',
-          title: 'Third-party cookies are likely allowed',
-          penalty: 10,
-        }),
-      ]),
-    )
+    expect(deductions).toEqual([
+      expect.objectContaining({ id: 'google-chrome', penalty: 15 }),
+      expect.objectContaining({ id: 'gpc-disabled', penalty: 10 }),
+    ])
   })
 
-  it('omits cookie and fingerprinting deductions for convenience users', () => {
-    const deductions = getScoreDeductions(
-      createDetectionResult({
-        cookiesEnabled: true,
-        fingerprintingExposure: {
-          deviceMemory: true,
-          hardwareConcurrency: true,
-          webGl: true,
-          canvas: true,
-          audioContext: true,
-          screen: true,
-          timezone: true,
-          languages: false,
-          platform: false,
-          touchSupport: false,
-        },
-        cookieSettings: {
-          cookiesEnabled: true,
-          firstPartyCookieWritable: true,
-          sessionCookieWritable: true,
-          persistentCookieWritable: true,
-          thirdPartyCookieStatus: 'likely-allowed',
-        },
-      }),
-      { answers: { privacy_preference: 'convenience' } },
-    )
+  it('explains which settings could not be verified and leaves them out of deductions', () => {
+    const result = createDetectionResult({ gpc: false, gpcAvailable: false })
 
-    expect(deductions.map((deduction) => deduction.id)).not.toEqual(
-      expect.arrayContaining([
-        'third-party-cookies-likely-allowed',
-        'high-fingerprinting-exposure',
-      ]),
-    )
+    expect(getSkippedScoreFactors(result).map(({ id }) => id)).toEqual([
+      'no-https',
+      'gpc-unavailable',
+      'third-party-cookie-setting',
+      'fingerprinting-protection',
+    ])
+    expect(getScoreDeductions(result)).toEqual([])
   })
 
-  it('explains why relevant score factors were not counted', () => {
-    const skippedFactors = getSkippedScoreFactors(
-      createDetectionResult({
-        cookiesEnabled: true,
-        cookieSettings: {
-          cookiesEnabled: true,
-          firstPartyCookieWritable: true,
-          sessionCookieWritable: true,
-          persistentCookieWritable: true,
-          thirdPartyCookieStatus: 'likely-allowed',
-        },
-      }),
-      { answers: { privacy_preference: 'balanced' } },
-    )
+  it('does not list a known GPC signal as unavailable', () => {
+    for (const gpc of [true, false]) {
+      const factors = getSkippedScoreFactors(createDetectionResult({ gpc, gpcAvailable: true }))
 
-    expect(skippedFactors).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: 'third-party-cookies-likely-allowed',
-          description: 'This is only scored for a maximum-privacy profile.',
-        }),
-      ]),
-    )
+      expect(factors.map(({ id }) => id)).not.toContain('gpc-unavailable')
+    }
+  })
+
+  it('explains why HTTP development builds do not incur the HTTPS penalty', () => {
+    expect(getSkippedScoreFactors(createDetectionResult({ https: false }), {
+      isDevelopmentServer: true,
+    })).toContainEqual(expect.objectContaining({ id: 'no-https' }))
   })
 })

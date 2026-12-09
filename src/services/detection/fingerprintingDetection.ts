@@ -53,14 +53,13 @@ export function classifyFingerprintingProtectionSignals(
 ): FingerprintingProtectionStatus {
   if (signals.canvasNoise) return 'likely-active'
 
-  const weakSignalCount = [
-    signals.hardwareConcurrencyBucketed,
-    signals.touchPointsBucketed,
-    signals.screenDimensionsStandardized,
-  ].filter(Boolean).length
-
-  if (weakSignalCount >= 3) return 'likely-active'
-  if (weakSignalCount > 0) return 'inconclusive'
+  if (
+    signals.hardwareConcurrencyBucketed ||
+    signals.touchPointsBucketed ||
+    signals.screenDimensionsStandardized
+  ) {
+    return 'inconclusive'
+  }
 
   return 'not-detected'
 }

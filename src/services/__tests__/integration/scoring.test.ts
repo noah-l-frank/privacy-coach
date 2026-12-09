@@ -63,152 +63,16 @@ describe('calculatePrivacyScore', () => {
     expect(calculatePrivacyScore(createDetectionResult({ https: false }))).toBe(75)
   })
 
-  it('subtracts points when gpc is disabled', () => {
-    expect(calculatePrivacyScore(createDetectionResult({ gpc: false }))).toBe(90)
+  it('subtracts points for a confirmed disabled GPC preference', () => {
+    expect(calculatePrivacyScore(createDetectionResult({ gpc: false, gpcAvailable: true }))).toBe(90)
   })
 
-  it('subtracts cookie points when maximum privacy users likely allow third-party cookies', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          cookiesEnabled: true,
-          cookieSettings: {
-            cookiesEnabled: true,
-            firstPartyCookieWritable: true,
-            sessionCookieWritable: true,
-            persistentCookieWritable: true,
-            thirdPartyCookieStatus: 'likely-allowed',
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(90)
+  it('does not penalize unavailable GPC or older session results', () => {
+    expect(calculatePrivacyScore(createDetectionResult({ gpc: false, gpcAvailable: false }))).toBe(100)
+    expect(calculatePrivacyScore(createDetectionResult({ gpc: false }))).toBe(100)
   })
 
-  it('does not subtract cookie points below maximum privacy', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          cookiesEnabled: true,
-          cookieSettings: {
-            cookiesEnabled: true,
-            firstPartyCookieWritable: true,
-            sessionCookieWritable: true,
-            persistentCookieWritable: true,
-            thirdPartyCookieStatus: 'likely-allowed',
-          },
-        }),
-        { answers: { privacy_preference: 'privacy' } },
-      ),
-    ).toBe(100)
-  })
-
-  it('does not subtract cookie points when only first-party cookies are writable', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          cookieSettings: {
-            cookiesEnabled: true,
-            firstPartyCookieWritable: true,
-            sessionCookieWritable: true,
-            persistentCookieWritable: true,
-            thirdPartyCookieStatus: 'likely-blocked',
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(100)
-  })
-
-  it('subtracts points for medium fingerprinting exposure', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: false,
-            screen: false,
-            timezone: false,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(94)
-  })
-
-  it('subtracts points for high fingerprinting exposure', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(88)
-  })
-
-  it('subtracts fingerprinting points for balanced users', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'balanced' } },
-      ),
-    ).toBe(88)
-  })
-
-  it('does not subtract fingerprinting points for convenience users', () => {
-    expect(
-      calculatePrivacyScore(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'convenience' } },
-      ),
-    ).toBe(100)
-  })
-
-  it('combines deductions correctly for chrome + https off + gpc off + cookies enabled', () => {
+  it('keeps browser and connection deductions without scoring cookie or fingerprinting guesses', () => {
     const result = createDetectionResult({
       browser: 'chrome',
       browserFamily: 'chromium',
@@ -236,22 +100,10 @@ describe('calculatePrivacyScore', () => {
       },
     })
 
-    expect(
-      calculatePrivacyScore(result, {
-        answers: { privacy_preference: 'maximum_privacy' },
-      }),
-    ).toBe(28)
+    expect(calculatePrivacyScore(result)).toBe(60)
   })
 
-  it('never returns less than 0', () => {
-    const result = createDetectionResult({
-      browser: 'chrome',
-      browserFamily: 'chromium',
-      https: false,
-      gpc: false,
-      cookiesEnabled: true,
-    })
-
-    expect(calculatePrivacyScore(result)).toBeGreaterThanOrEqual(0)
+  it('does not deduct points for an unrecognized browser', () => {
+    expect(calculatePrivacyScore(createDetectionResult({ browser: 'unknown' }))).toBe(100)
   })
 })
