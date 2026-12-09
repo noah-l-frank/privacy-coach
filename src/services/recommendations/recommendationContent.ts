@@ -205,7 +205,7 @@ export const recommendationContent = {
 
   use_adblock: {
     id: 'use-adblock',
-    dynamic: false,
+    dynamic: true,
 
     title: 'Use an ad blocker',
     description:
@@ -217,18 +217,13 @@ export const recommendationContent = {
     why: 'Many ads load third-party scripts that can track browsing behavior across websites, even when the visible ad itself seems harmless.',
 
     steps: [
-      'Install uBlock Origin',
+      'Check whether your browser has built-in blocking or supports a content blocker',
       'Keep the default filter lists enabled',
       'Avoid installing multiple overlapping content blockers',
       'Allowlist individual sites only when you trust them and something important breaks',
     ],
 
-    links: [
-      {
-        label: 'uBlock Origin',
-        url: 'https://ublockorigin.com/',
-      },
-    ],
+    links: [],
 
     tradeoffs: [
       'Some websites may ask you to disable your ad blocker.',
