@@ -3,7 +3,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import ResultView from '@/views/ResultView.vue'
 import QuestionsView from '@/views/QuestionsView.vue'
-import ScanTransition from '@/views/ScanTransition.vue'
+import { useScanStore } from '@/stores/scanStore'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -20,11 +20,17 @@ const routes: RouteRecordRaw[] = [
     path: '/questions',
     name: 'questions',
     component: QuestionsView,
+    async beforeEnter(to) {
+      if (to.redirectedFrom?.name !== 'scan') return
+
+      const scanStore = useScanStore()
+      if (!scanStore.result) await scanStore.runScan()
+    },
   },
   {
     path: '/scan',
-    name: 'scan-transition',
-    component: ScanTransition,
+    name: 'scan',
+    redirect: { name: 'questions' },
   },
 ]
 

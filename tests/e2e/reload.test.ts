@@ -57,22 +57,27 @@ test('scan reaches results and restarts when session storage is denied', async (
   await completeFlowUntilResults(page, browserName)
   await expect(page).toHaveURL(`${baseUrl}/results`)
 
+  const visitedPaths: string[] = []
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) visitedPaths.push(new URL(frame.url()).pathname)
+  })
+
   await page.getByRole('button', { name: /run scan again/i }).click()
   await expect(page.getByRole('heading', { name: /what matters more to you/i })).toBeVisible()
+  expect(visitedPaths).not.toContain('/scan')
 })
 
-test('scan transition recreates scan state after reload and continues to questions', async ({ page }) => {
+test('opening a scan link starts the scan and opens the questions', async ({ page }) => {
   await page.goto(`${baseUrl}/scan`)
-
-  await page.reload()
-
-  await expect(page.getByText(/analyzing your setup/i)).toBeVisible()
   await expect(page).toHaveURL(`${baseUrl}/questions`)
   await expect(
     page.getByRole('heading', {
       name: /what matters more to you while browsing/i,
     }),
   ).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /what matters more to you/i })).toBeVisible()
 })
 
 
@@ -113,16 +118,13 @@ test('results page restores scan state after reload', async ({
   ).toBeVisible()
 })
 
-test('scan transition does not redirect after leaving the page quickly', async ({ page }) => {
+test('opening a scan link preserves a scan already in progress', async ({ page }) => {
+  await page.goto(baseUrl)
+  await page.getByRole('button', { name: /start scan/i }).click()
+  await page.getByRole('button', { name: /i prefer more privacy/i }).click()
+
   await page.goto(`${baseUrl}/scan`)
 
-  await expect(page.getByText(/analyzing your setup/i)).toBeVisible()
-
-  await page.goto(baseUrl)
-  await expect(page.getByRole('button', { name: /start scan/i })).toBeVisible()
-
-  await page.waitForTimeout(5000)
-
-  await expect(page).toHaveURL(`${baseUrl}/`)
-  await expect(page.getByRole('button', { name: /start scan/i })).toBeVisible()
+  await expect(page).toHaveURL(`${baseUrl}/questions`)
+  await expect(page.getByRole('heading', { name: /which search engine/i })).toBeVisible()
 })

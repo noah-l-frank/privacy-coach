@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 test('completes the full privacy coach flow', async ({ page, browserName }) => {
+  const visitedPaths: string[] = []
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) visitedPaths.push(new URL(frame.url()).pathname)
+  })
+
   await page.goto('http://localhost:4173')
 
   await page.getByRole('button', { name: /start scan/i }).click()
@@ -10,6 +15,7 @@ test('completes the full privacy coach flow', async ({ page, browserName }) => {
       name: /what matters more to you while browsing/i,
     }),
   ).toBeFocused()
+  expect(visitedPaths).not.toContain('/scan')
 
   await page
     .getByRole('button', {

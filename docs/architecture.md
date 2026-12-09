@@ -68,9 +68,10 @@ Vue Router is used for navigation.
 Main routes:
 
 - `/`
-- `/scan`
 - `/questions`
 - `/results`
+
+Existing `/scan` links open `/questions` after initializing a scan if needed.
 
 Implementation:
 
