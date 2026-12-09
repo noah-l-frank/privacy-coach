@@ -14,6 +14,12 @@ dist-ssr
 coverage
 *.local
 
+# Wrangler local state, except for the deploy configuration redirect
+/.wrangler/*
+!/.wrangler/deploy/
+/.wrangler/deploy/*
+!/.wrangler/deploy/config.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
