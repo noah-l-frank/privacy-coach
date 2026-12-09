@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 
 import { useQuestionsStore } from '@/stores/questionsStore'
 import { useScanStore } from '@/stores/scanStore'
@@ -12,6 +12,11 @@ import {
 
 const scanStore = useScanStore()
 const questionsStore = useQuestionsStore()
+const profileHeading = useTemplateRef<HTMLHeadingElement>('profileHeading')
+
+onMounted(() => {
+  if (scanStore.result) profileHeading.value?.focus()
+})
 
 const scoringContext = {
   isDevelopmentServer: import.meta.env.DEV,
@@ -107,7 +112,7 @@ const scoreDeductionSummary = computed(() => {
     <div class="profile-summary">
       <span class="profile-eyebrow">Your result</span>
 
-      <h1>{{ privacyProfile.label }}</h1>
+      <h1 ref="profileHeading" tabindex="-1">{{ privacyProfile.label }}</h1>
 
       <p>{{ privacyProfile.description }}</p>
     </div>

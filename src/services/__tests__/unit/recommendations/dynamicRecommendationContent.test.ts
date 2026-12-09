@@ -38,9 +38,55 @@ function createDetectionResult(overrides: Partial<DetectionResult> = {}): Detect
 
 describe('dynamic recommendation content', () => {
   it('returns static recommendations unchanged', () => {
-    const recommendation = recommendationContent.use_adblock
+    const recommendation = recommendationContent.use_password_manager
 
     expect(enhanceRecommendation(recommendation, createDetectionResult())).toBe(recommendation)
+  })
+
+  it.each([
+    ['firefox', 'uBlock Origin', 'addons.mozilla.org'],
+    ['chrome', 'uBlock Origin Lite', 'chromewebstore.google.com'],
+    ['edge', 'uBlock Origin Lite', 'microsoftedge.microsoft.com'],
+    ['safari', 'uBlock Origin Lite', 'apps.apple.com'],
+  ])('links %s to a compatible blocker', (browser, name, hostname) => {
+    const recommendation = enhanceRecommendation(
+      recommendationContent.use_adblock,
+      createDetectionResult({ browser }),
+    )
+
+    expect(recommendation.steps[0]).toBe(`Install ${name}`)
+    expect(recommendation.links).toEqual([{ label: name, url: expect.stringContaining(hostname) }])
+  })
+
+  it('uses Brave Shields for Brave', () => {
+    const recommendation = enhanceRecommendation(
+      recommendationContent.use_adblock,
+      createDetectionResult({ browser: 'brave' }),
+    )
+
+    expect(recommendation.steps[0]).toContain('Brave Shields')
+    expect(recommendation.links).toEqual([])
+  })
+
+  it.each(['chrome', 'edge', 'chrome-ios', 'firefox-ios', 'unknown'])(
+    'avoids desktop extension links for %s on a phone',
+    (browser) => {
+      const recommendation = enhanceRecommendation(
+        recommendationContent.use_adblock,
+        createDetectionResult({ browser, deviceType: 'mobile', os: 'android' }),
+      )
+
+      expect(recommendation).toBe(recommendationContent.use_adblock)
+    },
+  )
+
+  it('handles a restored desktop Chrome result without a device type', () => {
+    const recommendation = enhanceRecommendation(
+      recommendationContent.use_adblock,
+      createDetectionResult({ browser: 'chrome', deviceType: undefined, os: 'linux' }),
+    )
+
+    expect(recommendation.steps[0]).toBe('Install uBlock Origin Lite')
   })
 
   it('uses Firefox-specific cookie steps and link', () => {

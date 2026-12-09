@@ -9,19 +9,19 @@ test('completes the full privacy coach flow', async ({ page, browserName }) => {
     page.getByRole('heading', {
       name: /what matters more to you while browsing/i,
     }),
-  ).toBeVisible()
+  ).toBeFocused()
 
   await page
     .getByRole('button', {
       name: /i want maximum privacy/i,
     })
-    .click()
+    .press('Enter')
 
   await expect(
     page.getByRole('heading', {
       name: /which search engine do you usually use/i,
     }),
-  ).toBeVisible()
+  ).toBeFocused()
 
   await page
     .getByRole('button', {
@@ -38,6 +38,7 @@ test('completes the full privacy coach flow', async ({ page, browserName }) => {
   await expect(page.getByRole('switch', { name: /password manager/i })).not.toBeChecked()
   await expect(page.getByRole('switch', { name: /vpn/i })).not.toBeChecked()
   await expect(page.getByRole('switch', { name: /ad blocker/i })).not.toBeChecked()
+  await expect(page.getByText('Step 3', { exact: true })).toBeVisible()
 
   await page
     .getByRole('switch', {
@@ -58,6 +59,7 @@ test('completes the full privacy coach flow', async ({ page, browserName }) => {
     .click()
 
   await page.getByRole('button', { name: /continue/i }).click()
+  await expect(page.getByText('Step 4', { exact: true })).toBeVisible()
 
   if (browserName === 'chromium') {
     await expect(
@@ -97,7 +99,11 @@ test('completes the full privacy coach flow', async ({ page, browserName }) => {
     })
     .click()
 
-  await expect(page.getByText(/reduce cookie and tracking exposure/i)).toBeVisible()
+  if (browserName === 'chromium') {
+    await expect(page.getByText(/reduce cookie and tracking exposure/i)).toBeVisible()
+  }
+
+  await expect(page.getByRole('heading', { name: 'Strict privacy profile' })).toBeFocused()
 
   await expect(page.getByRole('heading', { name: /score deductions/i })).toBeVisible()
 

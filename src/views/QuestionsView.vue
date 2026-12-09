@@ -8,7 +8,7 @@
       </div>
 
       <div v-if="currentQuestion">
-        <h1>{{ currentQuestion.title }}</h1>
+        <h1 ref="questionHeading" tabindex="-1">{{ currentQuestion.title }}</h1>
         <p class="question-description">
           {{ currentQuestion.description }}
         </p>
@@ -22,7 +22,7 @@
             <span class="toggle-question">{{ item.label }}</span>
 
             <span class="toggle-control">
-              <span class="toggle-value">
+              <span class="toggle-value" aria-hidden="true">
                 {{ selectedToggles[item.id] ? 'Yes' : 'No' }}
               </span>
 
@@ -65,25 +65,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, watch } from 'vue'
+import { computed, onMounted, reactive, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useScanStore } from '@/stores/scanStore'
 import { useQuestionsStore } from '@/stores/questionsStore'
-import { getNextFollowUpQuestion } from '@/services/questions'
+import { countAnsweredQuestions, getNextFollowUpQuestion } from '@/services/questions'
 import type { ToggleGroupQuestion } from '@/services/questions/types'
 
 const router = useRouter()
 const scanStore = useScanStore()
 const questionsStore = useQuestionsStore()
 const selectedToggles = reactive<Record<string, boolean>>({})
-
-// Pinia state is reset on page reload, so redirect if no scan result exists
+const questionHeading = useTemplateRef<HTMLHeadingElement>('questionHeading')
 
 onMounted(() => {
   if (!scanStore.result) {
     questionsStore.resetAnswers()
     router.replace('/')
+    return
   }
+
+  questionHeading.value?.focus()
 })
 
 const currentQuestion = computed(() => {
@@ -91,7 +93,7 @@ const currentQuestion = computed(() => {
   return getNextFollowUpQuestion(scanStore.result, questionsStore.answers)
 })
 
-const answeredCount = computed(() => Object.keys(questionsStore.answers).length)
+const answeredCount = computed(() => countAnsweredQuestions(questionsStore.answers))
 
 function updateAnswer(questionId: string, value: string) {
   questionsStore.setAnswer(questionId, value)
@@ -123,8 +125,10 @@ watch(
         selectedToggles[item.id] = questionsStore.answers[item.id] === item.yesValue
       })
     }
+
+    questionHeading.value?.focus()
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 )
 </script>
 
