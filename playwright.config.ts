@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const chromiumProject = { name: 'chromium', use: { ...devices['Desktop Chrome'] } };
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -32,20 +34,16 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
 
-  // CI only runs Chromium to keep the pipeline fast and stable.
-  // Full cross-browser checks can still be run locally.
   projects: process.env.CI
     ? [
+      chromiumProject,
       {
-        name: 'chromium',
-        use: { ...devices['Desktop Chrome'] },
+        name: 'webkit',
+        use: { ...devices['Desktop Safari'] },
       },
     ]
     : [
-      {
-        name: 'chromium',
-        use: { ...devices['Desktop Chrome'] },
-      },
+      chromiumProject,
       {
         name: 'firefox',
         use: { ...devices['Desktop Firefox'] },
