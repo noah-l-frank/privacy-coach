@@ -53,7 +53,7 @@ const scanStore = useScanStore()
 
 async function startScan() {
   await scanStore.runScan({ resetAnswers: true })
-  router.push('/scan')
+  router.push({ name: 'questions' })
 }
 </script>
 

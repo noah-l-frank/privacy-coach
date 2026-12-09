@@ -32,7 +32,7 @@ onMounted(() => {
 
 async function restartScan() {
   await scanStore.restartScan()
-  router.push('/scan')
+  router.push({ name: 'questions' })
 }
 
 function focusRecommendations() {
