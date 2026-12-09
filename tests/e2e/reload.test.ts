@@ -42,6 +42,25 @@ test('home page survives reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: /start scan/i })).toBeVisible()
 })
 
+test('scan reaches results and restarts when session storage is denied', async ({
+  page,
+  browserName,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new DOMException('Session storage is denied', 'SecurityError')
+      },
+    })
+  })
+
+  await completeFlowUntilResults(page, browserName)
+  await expect(page).toHaveURL(`${baseUrl}/results`)
+
+  await page.getByRole('button', { name: /run scan again/i }).click()
+  await expect(page.getByRole('heading', { name: /what matters more to you/i })).toBeVisible()
+})
+
 test('scan transition recreates scan state after reload and continues to questions', async ({ page }) => {
   await page.goto(`${baseUrl}/scan`)
 
