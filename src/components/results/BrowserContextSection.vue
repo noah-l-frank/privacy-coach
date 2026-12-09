@@ -11,18 +11,11 @@ const browserContext = computed(() => {
   if (!result) return null
 
   if (result.browser === 'firefox') {
-    const hasProtectionSignal =
-      result.fingerprintingProtection?.status === 'likely-active' ||
-      result.fingerprintingProtection?.status === 'inconclusive'
-
     return {
       label: 'Firefox context',
-      title: hasProtectionSignal
-        ? 'Firefox protections are visible'
-        : 'Firefox gives you strong privacy controls',
-      description: hasProtectionSignal
-        ? 'Those signals reduce the weight of fingerprinting exposure in this result.'
-        : 'Enhanced Tracking Protection, cookie controls, and Global Privacy Control are built in.',
+      title: 'Firefox gives you strong privacy controls',
+      description:
+        'Enhanced Tracking Protection, cookie controls, and Global Privacy Control are built in.',
     }
   }
 

@@ -69,7 +69,7 @@ describe('scoringRules', () => {
   it('does not apply any browser penalty for firefox', () => {
     const firefoxResult = createDetectionResult({ browser: 'firefox', browserFamily: 'firefox' })
 
-    const browserRules = ['google-chrome', 'opera', 'microsoft-edge', 'brave', 'unknown-browser']
+    const browserRules = ['google-chrome', 'opera', 'microsoft-edge', 'brave']
 
     browserRules.forEach((id) => {
       expect(getRule(id).applies(firefoxResult)).toBe(false)
@@ -80,13 +80,6 @@ describe('scoringRules', () => {
     const rule = getRule('google-chrome')
 
     expect(rule.applies(createDetectionResult({ browser: 'chrome' }))).toBe(true)
-    expect(rule.applies(createDetectionResult({ browser: 'firefox' }))).toBe(false)
-  })
-
-  it('applies unknown browser penalty', () => {
-    const rule = getRule('unknown-browser')
-
-    expect(rule.applies(createDetectionResult({ browser: 'unknown' }))).toBe(true)
     expect(rule.applies(createDetectionResult({ browser: 'firefox' }))).toBe(false)
   })
 
@@ -107,234 +100,12 @@ describe('scoringRules', () => {
     ).toBe(false)
   })
 
-  it('applies disabled gpc penalty', () => {
+  it('penalizes an exposed GPC setting only when turned off', () => {
     const rule = getRule('gpc-disabled')
 
-    expect(rule.applies(createDetectionResult({ gpc: false }))).toBe(true)
-    expect(rule.applies(createDetectionResult({ gpc: true }))).toBe(false)
-  })
-
-  it('applies third-party cookie penalty for maximum privacy users', () => {
-    const rule = getRule('third-party-cookies-likely-allowed')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          cookiesEnabled: true,
-          cookieSettings: {
-            cookiesEnabled: true,
-            firstPartyCookieWritable: true,
-            sessionCookieWritable: true,
-            persistentCookieWritable: true,
-            thirdPartyCookieStatus: 'likely-allowed',
-          },
-        }),
-        {
-          answers: { privacy_preference: 'maximum_privacy' },
-        },
-      ),
-    ).toBe(true)
-    expect(rule.applies(createDetectionResult({ cookiesEnabled: false }))).toBe(false)
-  })
-
-  it('does not apply third-party cookie penalty below maximum privacy', () => {
-    const rule = getRule('third-party-cookies-likely-allowed')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          cookiesEnabled: true,
-          cookieSettings: {
-            cookiesEnabled: true,
-            firstPartyCookieWritable: true,
-            sessionCookieWritable: true,
-            persistentCookieWritable: true,
-            thirdPartyCookieStatus: 'likely-allowed',
-          },
-        }),
-        {
-          answers: { privacy_preference: 'privacy' },
-        },
-      ),
-    ).toBe(false)
-  })
-
-  it('does not apply cookie penalty when only first-party cookies are writable', () => {
-    const rule = getRule('third-party-cookies-likely-allowed')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          cookieSettings: {
-            cookiesEnabled: true,
-            firstPartyCookieWritable: true,
-            sessionCookieWritable: true,
-            persistentCookieWritable: true,
-            thirdPartyCookieStatus: 'likely-blocked',
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(false)
-  })
-
-  it('applies medium fingerprinting exposure penalty', () => {
-    const rule = getRule('medium-fingerprinting-exposure')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: false,
-            screen: false,
-            timezone: false,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(true)
-    expect(rule.applies(createDetectionResult())).toBe(false)
-  })
-
-  it('does not apply medium fingerprinting exposure penalty for high exposure', () => {
-    const rule = getRule('medium-fingerprinting-exposure')
-
-    expect(
-      rule.applies(createDetectionResult({
-        fingerprintingExposure: {
-          deviceMemory: true,
-          hardwareConcurrency: true,
-          webGl: true,
-          canvas: true,
-          audioContext: true,
-          screen: true,
-          timezone: true,
-          languages: false,
-          platform: false,
-          touchSupport: false,
-        },
-      })),
-    ).toBe(false)
-  })
-
-  it('applies high fingerprinting exposure penalty for balanced users', () => {
-    const rule = getRule('high-fingerprinting-exposure')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'balanced' } },
-      ),
-    ).toBe(true)
-  })
-
-  it('does not apply fingerprinting exposure penalty for convenience users', () => {
-    const rule = getRule('high-fingerprinting-exposure')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'convenience' } },
-      ),
-    ).toBe(false)
-  })
-
-  it('does not apply fingerprinting exposure penalty for Firefox with likely active protection', () => {
-    const rule = getRule('high-fingerprinting-exposure')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          browser: 'firefox',
-          browserFamily: 'firefox',
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-          fingerprintingProtection: {
-            status: 'likely-active',
-            signals: {
-              canvasNoise: true,
-              hardwareConcurrencyBucketed: true,
-              touchPointsBucketed: false,
-              screenDimensionsStandardized: false,
-            },
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(false)
-  })
-
-  it('applies high fingerprinting exposure penalty', () => {
-    const rule = getRule('high-fingerprinting-exposure')
-
-    expect(
-      rule.applies(
-        createDetectionResult({
-          fingerprintingExposure: {
-            deviceMemory: true,
-            hardwareConcurrency: true,
-            webGl: true,
-            canvas: true,
-            audioContext: true,
-            screen: true,
-            timezone: true,
-            languages: false,
-            platform: false,
-            touchSupport: false,
-          },
-        }),
-        { answers: { privacy_preference: 'maximum_privacy' } },
-      ),
-    ).toBe(true)
-    expect(rule.applies(createDetectionResult())).toBe(false)
-  })
-
-  it('uses positive penalty values', () => {
-    scoringRules.forEach((rule) => {
-      expect(rule.penalty).toBeGreaterThan(0)
-    })
+    expect(rule.applies(createDetectionResult({ gpc: false, gpcAvailable: true }))).toBe(true)
+    expect(rule.applies(createDetectionResult({ gpc: true, gpcAvailable: true }))).toBe(false)
+    expect(rule.applies(createDetectionResult({ gpc: false, gpcAvailable: false }))).toBe(false)
+    expect(rule.applies(createDetectionResult({ gpc: false }))).toBe(false)
   })
 })

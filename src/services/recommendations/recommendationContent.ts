@@ -140,7 +140,7 @@ export const recommendationContent = {
 
     title: 'Reduce cookie and tracking exposure',
     description:
-      'Limiting third-party cookies can reduce cross-site tracking and advertising profiles.',
+      'Check whether your browser blocks third-party cookies. Your settings may differ from its defaults.',
 
     effort: 'medium',
     impact: 'high',
@@ -172,7 +172,7 @@ export const recommendationContent = {
 
     title: 'Reduce browser fingerprinting exposure',
     description:
-      'Your browser exposes several signals that can make it easier for websites to recognize your device across visits.',
+      'Your browser exposes signals commonly used for fingerprinting. Review the protections available in your browser.',
 
     effort: 'medium',
     impact: 'high',

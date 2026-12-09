@@ -56,8 +56,7 @@ function areThirdPartyCookiesLikelyAllowed(result: DetectionResult): boolean {
 function hasMeaningfulFingerprintingExposure(result: DetectionResult): boolean {
   if (
     result.browser === 'firefox' &&
-    result.fingerprintingProtection &&
-    result.fingerprintingProtection?.status !== 'not-detected'
+    result.fingerprintingProtection?.status === 'likely-active'
   ) {
     return false
   }

@@ -9,6 +9,7 @@ export type DetectionResult = {
   os: string
   deviceType?: DeviceType
   gpc: boolean
+  gpcAvailable?: boolean
   cookiesEnabled: boolean
   https: boolean
   fingerprintingExposure: FingerprintingExposure

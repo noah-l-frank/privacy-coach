@@ -10,7 +10,7 @@ The current detection layer provides the following data:
 - browserFamily
 - os
 - deviceType
-- gpc
+- gpc and whether the browser exposes the setting
 - cookiesEnabled
 - https
 - fingerprintingExposure
@@ -34,24 +34,15 @@ The recommendation engine currently uses:
 
 ### Scoring Inputs
 
-The scoring logic currently uses:
+- Browser-default weights for recognized browsers
+- HTTPS on the current connection (local Vite development HTTP is ignored)
+- Global Privacy Control when the browser exposes a boolean setting
 
-- browser
-- gpc
-- https
-- thirdPartyCookieStatus
-- fingerprintingExposure
-- fingerprintingProtection
-
-Additional detected values such as `os` and first-party cookie writability details are already collected but are not yet part of the active recommendation/scoring rules.
-
-Score deductions use the same tracking-surface context as recommendations. Cookie penalties are only applied after the user chooses `maximum_privacy` and third-party cookies are likely allowed. Fingerprinting penalties follow the fingerprinting recommendation logic, including Firefox protection-signal suppression and the convenience-user opt-out. The HTTPS score deduction is skipped in the local development server because that server intentionally runs without HTTPS.
-
-Cookie recommendations and score deductions are narrower than the raw cookie scan: `reduce_cookies` and the matching score penalty are shown only for `maximum_privacy` users when third-party cookies are likely allowed. First-party cookies alone do not trigger that guidance because disabling all cookies would break many normal website flows.
+Third-party cookies and fingerprinting are not scored. A top-level page cannot infer the actual cross-site cookie policy from its own cookie test. The browser-default cookie hint can trigger a settings review for a maximum-privacy profile. The availability of browser APIs can trigger fingerprinting guidance but does not measure uniqueness or establish whether tracking protection is active.
 
 ## Design Notes
 
 - The decision system is rule-based for transparency and maintainability.
 - Detection, question flow, scoring, and recommendation rules are separated so each part can evolve independently.
 - New inputs can be integrated incrementally by extending the corresponding rules without changing the overall architecture.
-- Firefox fingerprinting protection cannot be read directly from browser settings. The scan uses heuristic signals such as canvas readback noise and standardized hardware/screen values; Firefox only receives extra fingerprinting guidance when no protection signals are detected.
+- Firefox fingerprinting protection cannot be read directly from browser settings. The scan uses heuristic signals such as canvas readback noise and standardized hardware/screen values; Weak signals are inconclusive. The Firefox recommendation is suppressed when the canvas probe detects differing readbacks and otherwise remains eligible when enough signals are visible.

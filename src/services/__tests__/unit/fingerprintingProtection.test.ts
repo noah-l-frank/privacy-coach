@@ -13,7 +13,7 @@ describe('classifyFingerprintingProtectionSignals', () => {
     ).toBe('likely-active')
   })
 
-  it('returns likely-active when all weaker standardization signals are present', () => {
+  it('returns inconclusive when all weaker standardization signals are present', () => {
     expect(
       classifyFingerprintingProtectionSignals({
         canvasNoise: false,
@@ -21,7 +21,7 @@ describe('classifyFingerprintingProtectionSignals', () => {
         touchPointsBucketed: true,
         screenDimensionsStandardized: true,
       }),
-    ).toBe('likely-active')
+    ).toBe('inconclusive')
   })
 
   it('returns inconclusive when only weak standardization signals are present', () => {

@@ -17,7 +17,7 @@ export async function detectEnvironment(): Promise<DetectionResult> {
 
   const deviceType = detectDeviceType(userAgent)
 
-  const gpc = (navigator as NavigatorWithGPC).globalPrivacyControl === true
+  const gpcSignal = (navigator as NavigatorWithGPC).globalPrivacyControl
 
   const https = window.location.protocol === 'https:'
 
@@ -32,7 +32,8 @@ export async function detectEnvironment(): Promise<DetectionResult> {
     browser,
     os,
     deviceType,
-    gpc,
+    gpc: gpcSignal === true,
+    gpcAvailable: typeof gpcSignal === 'boolean',
     cookiesEnabled: cookieSettings.cookiesEnabled,
     https,
     fingerprintingExposure,
