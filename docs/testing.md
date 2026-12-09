@@ -135,11 +135,17 @@ The Playwright configuration starts the production build and preview server auto
 npm run test:e2e
 ```
 
-In CI, Playwright runs Chromium only to keep the pipeline fast and stable. Local runs can cover Chromium, Firefox, and Edge depending on the installed browsers.
+CI runs the end-to-end and accessibility suites in Chromium and Playwright's WebKit build. The WebKit project checks Safari's browser engine. The default local projects are Chromium, Firefox, and Edge.
 
-Accessibility tests run in CI on Chromium. Selenium tests are currently kept as
-local cross-browser checks because they depend on real browser installations and
-debug-route builds.
+To run just the WebKit project on a supported host, install WebKit and use the CI project selection:
+
+```bash
+npx playwright install webkit
+CI=true npm run test:e2e -- --project=webkit
+CI=true npm run test:accessibility -- --project=webkit
+```
+
+Selenium tests are separate local checks that use installed browsers and a debug-route build.
 
 
 ## Test Scripts
